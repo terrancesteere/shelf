@@ -33,6 +33,35 @@ class ListCommandTest(ShelfTestCase):
             "#2 [reading] Kindred by Octavia E. Butler",
         ])
 
+    def test_list_filters_books_by_status_in_id_order(self):
+        self.shelf("add", "Dune", "Frank Herbert")
+        self.shelf("add", "Kindred", "Octavia E. Butler", "--status", "reading")
+        self.shelf("add", "Beloved", "Toni Morrison", "--status", "done")
+
+        result = self.shelf("list", "--status", "reading")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            result.stdout,
+            "#2 [reading] Kindred by Octavia E. Butler\n",
+        )
+
+    def test_list_with_no_matching_status_prints_a_message(self):
+        self.shelf("add", "Dune", "Frank Herbert")
+
+        result = self.shelf("list", "--status", "done")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "No books with status done.\n")
+
+    def test_list_rejects_an_invalid_status(self):
+        result = self.shelf("list", "--status", "paused")
+
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("to-read", result.stderr)
+        self.assertIn("reading", result.stderr)
+        self.assertIn("done", result.stderr)
+
 
 class StartAndFinishCommandTest(ShelfTestCase):
     def test_start_then_finish_a_book(self):
